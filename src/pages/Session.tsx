@@ -93,11 +93,8 @@ export function Session() {
 
   const next = (minutes: number) => {
     if (minutes > 0) addMinutes(plan.date, minutes)
-    if (active.index + 1 >= active.steps.length) {
-      setActive(null)
-    } else {
-      setIndex(active.index + 1)
-    }
+    // 最后一步做完后让 index 越过末尾，停在结算页；离开结算页时再清掉 active
+    setIndex(active.index + 1)
   }
 
   const stepsBar = (
@@ -145,7 +142,14 @@ export function Session() {
             连续打卡 {plan.streak.current} 天{plan.streak.current === 1 ? '，今天是个好的开始' : ''}
             。明天见！
           </p>
-          <Button variant="primary" block onClick={() => navigate('/')}>
+          <Button
+            variant="primary"
+            block
+            onClick={() => {
+              setActive(null)
+              navigate('/')
+            }}
+          >
             回到今日
           </Button>
         </Card>

@@ -95,12 +95,22 @@ export function Today() {
     () => buildTodayPlan({ cards, progress, days, settings, earStats }),
     [cards, progress, days, settings, earStats],
   )
-  const doneCount = Object.values(plan.tasks).filter(Boolean).length
+  // 没有到期复习时，"复习"不算今天的必做项：进度按 3 项算
+  const taskIds: TaskType[] = plan.dueCount
+    ? ['review', 'lesson', 'ear', 'hands-on']
+    : ['lesson', 'ear', 'hands-on']
+  const totalTasks = taskIds.length
+  const doneCount = taskIds.filter((id) => plan.tasks[id]).length
+  const allDone = doneCount === totalTasks
   const hasActive = active && active.date === plan.date
 
   const start = () => {
     if (hasActive) {
       navigate('/session')
+      return
+    }
+    if (allDone) {
+      navigate('/ear')
       return
     }
     const steps = []
@@ -157,12 +167,14 @@ export function Today() {
 
       <Card className="today-hero">
         <div className="today-hero__ring">
-          <ProgressRing value={doneCount} max={4} size={84} stroke={8} />
-          <div className="today-hero__pct">{doneCount}/4</div>
+          <ProgressRing value={doneCount} max={totalTasks} size={84} stroke={8} />
+          <div className="today-hero__pct">
+            {doneCount}/{totalTasks}
+          </div>
         </div>
         <div style={{ flex: 1 }}>
           <b style={{ fontSize: '1.1rem' }}>
-            {doneCount === 4
+            {allDone
               ? '今天的任务全部完成啦'
               : hasActive
                 ? '接着上次的进度继续'
@@ -171,13 +183,12 @@ export function Today() {
                   : '继续加油，还差一点'}
           </b>
           <p className="muted small" style={{ margin: '2px 0 10px' }}>
-            {doneCount === 4
+            {allDone
               ? '可以自由练耳、弹弹琴，或者早点休息。'
               : `今天大约需要 ${estimated} 分钟（目标 ${totalMinutes} 分钟）`}
           </p>
           <Button variant="primary" size="lg" onClick={start}>
-            <Play size={18} />{' '}
-            {hasActive ? '继续今日练习' : doneCount === 4 ? '自由练习' : '开始今日练习'}
+            <Play size={18} /> {hasActive ? '继续今日练习' : allDone ? '自由练习' : '开始今日练习'}
           </Button>
         </div>
       </Card>
