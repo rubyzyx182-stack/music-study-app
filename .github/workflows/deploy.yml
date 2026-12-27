@@ -1,0 +1,74 @@
+# 每次把代码推送到 main：单元测试 → 代码检查 → 类型检查并打包 → 发布到 GitHub Pages
+# 第一次运行时会自动打开这个仓库的 Pages（Source 设为 GitHub Actions），不用手动去设置页。
+# 打包时按仓库名把文件放在子路径下（https://用户名.github.io/仓库名/）；仓库若是"用户名.github.io"则放在根路径。
+
+name: 发布到 GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 单元测试（含 40 节课内容校验）
+        run: npm test
+
+      - name: 代码检查
+        run: npm run lint
+
+      - name: 计算子路径
+        id: base
+        run: |
+          if [[ "${{ github.event.repository.name }}" == *.github.io ]]; then
+            echo "path=/" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=/${{ github.event.repository.name }}/" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 类型检查并打包
+        run: npm run build
+        env:
+          BASE_PATH: ${{ steps.base.outputs.path }}
+
+      - name: 配置 Pages（第一次会自动开启）
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: 上传打包结果
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 发布
+        id: deployment
+        uses: actions/deploy-pages@v4
